@@ -1,0 +1,105 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "ElevenLabs for PHP AI SDK",
+  "projectDescription": "Official ElevenLabs generative media provider for the PHP AI SDK, enabling speech generation, transcription, realtime transcription, and a full suite of provider-owned media APIs including music, voice design, dubbing, and more.",
+  "theme": "luma",
+  "primaryColor": "#6ba8dc",
+  "lightColor": "#0f1017",
+  "darkColor": "#d4d4d6",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Core SDK Capabilities",
+            "pages": [
+              "speech",
+              "transcription",
+              "realtime-transcription"
+            ]
+          },
+          {
+            "group": "Media Services",
+            "pages": [
+              "voice-changer",
+              "voice-isolator",
+              "voice-design",
+              "music",
+              "sound-effects",
+              "dialogue",
+              "dubbing",
+              "forced-alignment"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "data-types",
+              "scope",
+              "testing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Speech generation (TTS) via the portable PHP AI SDK Generate::speech() API",
+    "Batch transcription (STT) with diarization and word-level timestamps via Scribe v2",
+    "Realtime transcription over WebSocket using the Live API and Scribe v2 Realtime",
+    "Client-secret flow for browser-side realtime transcription without exposing API keys",
+    "Voice changer (speech-to-speech) and voice isolation (audio cleaning)",
+    "Voice design with generate-preview-then-save flow, and voice remixing",
+    "Music composition, composition plans, detailed metadata, video-to-music, stem separation, and upload",
+    "Sound effects generation from text prompts",
+    "Multi-voice text-to-dialogue with optional character alignment timestamps",
+    "Dubbing (async video/audio translation) with transcript retrieval",
+    "Forced alignment of audio to transcript text",
+    "Static facade (ElevenLabs::) and instantiated provider (ElevenLabsProvider)"
+  ],
+  "publicApiSurface": [
+    "ElevenLabs::create(array $config): ElevenLabsProvider",
+    "ElevenLabs::model(string $modelId): Model",
+    "ElevenLabs::voiceChanger(): VoiceChanger",
+    "ElevenLabs::voiceIsolator(): VoiceIsolator",
+    "ElevenLabs::voiceDesign(): VoiceDesign",
+    "ElevenLabs::music(): Music",
+    "ElevenLabs::soundEffects(): SoundEffects",
+    "ElevenLabs::dialogue(): Dialogue",
+    "ElevenLabs::dubbing(): Dubbing",
+    "ElevenLabs::forcedAlignment(): ForcedAlignment",
+    "VoiceChanger::convert(string $voiceId, Content $audio, array $options): AudioResult",
+    "VoiceIsolator::isolate(Content $audio, array $options): AudioResult",
+    "VoiceDesign::design(string $description, array $options): VoiceDesignResult",
+    "VoiceDesign::remix(string $voiceId, string $description, array $options): VoiceDesignResult",
+    "VoiceDesign::create(string $generatedVoiceId, string $name, string $description, array $options): CreatedVoice",
+    "Music::compose(string $prompt, array $options): AudioResult",
+    "Music::plan(string $prompt, array $options): MusicPlan",
+    "Music::composeFromPlan(MusicPlan|array $plan, array $options): AudioResult",
+    "Music::composeDetailed(string $prompt, array $options): DetailedMusicResult",
+    "Music::composeDetailedFromPlan(MusicPlan|array $plan, array $options): DetailedMusicResult",
+    "Music::videoToMusic(Content|array $videos, array $options): AudioResult",
+    "Music::separateStems(Content $audio, array $options): BinaryData",
+    "Music::upload(Content $audio, array $options): MusicUpload",
+    "SoundEffects::generate(string $prompt, array $options): AudioResult",
+    "Dialogue::create(array $inputs, array $options): AudioResult",
+    "Dialogue::withTimestamps(array $inputs, array $options): TimedDialogueResult",
+    "Dubbing::create(Content $media, string $targetLanguage, array $options): DubbingJob",
+    "Dubbing::status(string $dubbingId): DubbingStatus",
+    "Dubbing::output(string $dubbingId, string $languageCode): BinaryData",
+    "Dubbing::transcript(string $dubbingId, string $languageCode, string $format): DubbingTranscript",
+    "ForcedAlignment::create(Content $audio, string $text): ForcedAlignmentResult",
+    "Generate::speech() + ElevenLabs::model() (SDK integration)",
+    "Generate::transcription() + ElevenLabs::model() (SDK integration)",
+    "Live::transcribe() + ElevenLabs::model('scribe_v2_realtime') (SDK integration)"
+  ]
+}

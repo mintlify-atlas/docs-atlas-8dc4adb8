@@ -1,0 +1,147 @@
+---
+title: "Sound Effects Generation from Text Prompts"
+sidebarTitle: "Sound Effects"
+description: "Generate audio sound effects from descriptive text prompts using ElevenLabs. Returns an AudioResult you can save or stream directly."
+---
+
+The `SoundEffects` resource generates short audio clips from natural-language descriptions in a single call. Describe any real-world or imagined sound — an environment, an action, a texture — and the API returns a ready-to-use audio file. The resource is intentionally minimal: one method, one return type, no multi-step flow required.
+
+```php
+use AiSdk\ElevenLabs;
+
+$effect = ElevenLabs::soundEffects()->generate('A wooden door slowly creaking open.');
+$effect->output->save(__DIR__.'/creak.mp3');
+```
+
+---
+
+## generate()
+
+Produce a sound-effect audio clip from a descriptive text prompt.
+
+```php
+$effect = ElevenLabs::soundEffects()->generate(
+    'A wooden door slowly creaking open.',
+    ['output_format' => 'mp3_44100_128'],
+);
+
+$effect->output->save(__DIR__.'/creak.mp3');
+```
+
+### Parameters
+
+<ParamField body="prompt" type="string" required>
+  A natural-language description of the sound to generate. The more specific
+  and vivid the description, the more accurate and consistent the output tends
+  to be.
+</ParamField>
+
+<ParamField body="options" type="array">
+  Optional generation controls.
+
+  <ParamField body="output_format" type="string">
+    Audio encoding for the returned file (e.g. `mp3_44100_128`,
+    `mp3_44100_64`, `pcm_44100`). Defaults to `mp3_44100_128`. This value is
+    extracted from the options array and forwarded as a URL query parameter
+    before the remaining options are sent in the JSON body.
+  </ParamField>
+
+  <ParamField body="duration_seconds" type="float">
+    Optional hint for the desired length of the sound effect in seconds.
+    When omitted, ElevenLabs infers a suitable duration from the prompt.
+  </ParamField>
+
+  <ParamField body="prompt_influence" type="float">
+    A value between `0.0` and `1.0` controlling how closely the model follows
+    the textual prompt. Higher values produce more literal results; lower
+    values give the model more creative latitude.
+  </ParamField>
+</ParamField>
+
+### Return value
+
+<ResponseField name="AudioResult" type="object">
+  <ResponseField name="output" type="AudioData">
+    The generated audio. Call `->save($path)` to write it to disk, or access
+    `->data` for the raw bytes and `->mimeType` for the content type.
+  </ResponseField>
+</ResponseField>
+
+<Note>
+  `output_format` is extracted from the options array before the request is
+  sent, and forwarded as the `output_format` query parameter. This matches the
+  ElevenLabs API contract where format selection lives in the query string
+  rather than the JSON body.
+</Note>
+
+---
+
+## Prompt examples
+
+The quality of the output is directly tied to the quality of the prompt. Short, vague prompts can work, but clear, specific descriptions consistently produce more usable results.
+
+<Tip>
+  Include the material, the action, the environment, and any relevant acoustic
+  detail in your prompt. A description like <em>"a heavy oak door swinging open
+  on rusty hinges in an empty stone corridor"</em> gives the model far more to
+  work with than just <em>"door creak"</em>.
+</Tip>
+
+<CodeGroup>
+
+```php Environment
+$rain = ElevenLabs::soundEffects()->generate(
+    'Heavy rainfall on a corrugated tin roof with occasional distant thunder.',
+    ['duration_seconds' => 8.0],
+);
+$rain->output->save(__DIR__.'/rain.mp3');
+```
+
+```php Mechanical
+$camera = ElevenLabs::soundEffects()->generate(
+    'A vintage 35 mm film camera winding and clicking the shutter.',
+    ['output_format' => 'mp3_44100_128', 'prompt_influence' => 0.9],
+);
+$camera->output->save(__DIR__.'/camera.mp3');
+```
+
+```php UI / Game
+$pickup = ElevenLabs::soundEffects()->generate(
+    'A bright, punchy coin-collect chime with a short metallic ring tail.',
+    ['output_format' => 'mp3_44100_128'],
+);
+$pickup->output->save(__DIR__.'/coin.mp3');
+```
+
+```php Foley
+$footsteps = ElevenLabs::soundEffects()->generate(
+    'Slow footsteps on dry gravel, each step deliberate and crunchy.',
+    ['duration_seconds' => 4.0, 'prompt_influence' => 0.8],
+);
+$footsteps->output->save(__DIR__.'/footsteps.mp3');
+```
+
+</CodeGroup>
+
+---
+
+## Saving and using the result
+
+`generate()` returns an `AudioResult`. The `output` property is an `AudioData` object with two access patterns:
+
+<Steps>
+  <Step title="Save to a file">
+    ```php
+    $effect->output->save(__DIR__.'/effect.mp3');
+    ```
+    Writes the audio bytes to the given path and returns the path string.
+  </Step>
+  <Step title="Access raw bytes">
+    ```php
+    $bytes    = $effect->output->data;     // raw audio string
+    $mimeType = $effect->output->mimeType; // e.g. "audio/mpeg"
+    ```
+    Use this when you need to stream the bytes directly to an HTTP response,
+    store them in a database, or pass them to another library.
+  </Step>
+</Steps>

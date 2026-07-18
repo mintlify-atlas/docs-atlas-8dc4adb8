@@ -1,0 +1,253 @@
+---
+title: "Async Video and Audio Dubbing into Any Language"
+sidebarTitle: "Dubbing"
+description: "Translate and dub video or audio content into target languages using ElevenLabs dubbing. Poll for job completion, then retrieve the dubbed media or SRT subtitles."
+---
+
+The `Dubbing` resource translates and re-voices video or audio content into a target language using ElevenLabs' dubbing pipeline. Because dubbing involves speech detection, translation, and synthesis, the process is **asynchronous**: you create a job, poll until it finishes, and then retrieve the dubbed media or subtitle transcript. The three phases are described below.
+
+<Note>
+Dubbing is an asynchronous operation. Depending on media length and server load, a job may complete in a few seconds or several minutes. Poll `status()` on a schedule — such as every five seconds — rather than assuming immediate completion.
+</Note>
+
+<Steps>
+
+### Create a dub job
+
+Call `create()` to submit the media for dubbing. It returns a `DubbingJob` with the job ID and an estimated duration.
+
+```php
+$job = ElevenLabs::dubbing()->create(
+    Content::video(__DIR__.'/interview.mp4'),
+    targetLanguage: 'es',
+    options: ['source_lang' => 'en'],
+);
+
+echo $job->id;               // e.g. "dub-abc123"
+echo $job->expectedDuration; // estimated duration in seconds
+```
+
+For URL-backed content, pass a URL string to `Content::video()` instead of a local path:
+
+```php
+$job = ElevenLabs::dubbing()->create(
+    Content::video('https://example.com/interview.mp4'),
+    targetLanguage: 'fr',
+);
+```
+
+### Poll for completion
+
+Call `status()` with the job ID to check progress. The `status` field reflects the current state of the job.
+
+```php
+$status = ElevenLabs::dubbing()->status($job->id);
+
+echo $status->status; // 'pending', 'dubbing', 'dubbed', or 'failed'
+```
+
+<Warning>
+If dubbing fails, `$status->status` will be `'failed'` and `$status->error` will contain a message from ElevenLabs describing the reason. Always check for `'failed'` before attempting to retrieve output.
+</Warning>
+
+### Retrieve the output
+
+Once `$status->status === 'dubbed'`, retrieve the dubbed media file or the subtitle transcript.
+
+**Dubbed media** — `output()` returns a `BinaryData` object that can be saved directly:
+
+```php
+if ($status->status === 'dubbed') {
+    ElevenLabs::dubbing()
+        ->output($job->id, 'es')
+        ->save(__DIR__.'/interview-es.mp4');
+}
+```
+
+**Subtitle transcript** — `transcript()` returns a `DubbingTranscript`. Use `'srt'` or `'vtt'` for caption files, or `'json'` for structured data:
+
+```php
+$subtitles = ElevenLabs::dubbing()->transcript($job->id, 'es', 'srt');
+file_put_contents('interview-es.srt', $subtitles->content ?? '');
+
+// Or retrieve structured JSON:
+$json = ElevenLabs::dubbing()->transcript($job->id, 'es', 'json');
+$data = $json->structured; // array|null
+```
+
+</Steps>
+
+---
+
+## Method Reference
+
+### `create()`
+
+Submits a new dubbing job and returns a `DubbingJob`.
+
+<ParamField body="$media" type="Content" required>
+  The source media to dub. Use `Content::video()` for video files or URLs, or `Content::audio()` for audio-only content. Pass a local file path or a URL string.
+</ParamField>
+
+<ParamField body="$targetLanguage" type="string" required>
+  The BCP-47 language code for the target dubbed language. For example `'es'` for Spanish or `'fr'` for French.
+</ParamField>
+
+<ParamField body="$options" type="array">
+  Additional ElevenLabs dubbing parameters passed as multipart form fields. Common options include:
+
+  - `source_lang` (string) — BCP-47 code of the source language. Omit to let ElevenLabs auto-detect.
+  - `num_speakers` (int) — Hint for the number of distinct speakers in the source.
+  - `watermark` (bool) — Whether to apply an ElevenLabs watermark to the output.
+</ParamField>
+
+### `status()`
+
+Fetches the current state of a dubbing job.
+
+<ParamField path="$dubbingId" type="string" required>
+  The job ID returned by `create()` as `$job->id`.
+</ParamField>
+
+### `output()`
+
+Downloads the dubbed media for a completed job. Returns a `BinaryData` instance.
+
+<ParamField path="$dubbingId" type="string" required>
+  The job ID of the completed dubbing job.
+</ParamField>
+
+<ParamField path="$languageCode" type="string" required>
+  The BCP-47 language code of the dubbed track to retrieve. Must match one of the `targetLanguages` on the job.
+</ParamField>
+
+### `transcript()`
+
+Downloads a subtitle or structured transcript for a completed job. Returns a `DubbingTranscript`.
+
+<ParamField path="$dubbingId" type="string" required>
+  The job ID of the completed dubbing job.
+</ParamField>
+
+<ParamField path="$languageCode" type="string" required>
+  The BCP-47 language code of the transcript to retrieve.
+</ParamField>
+
+<ParamField path="$format" type="string" default="srt">
+  Transcript format. One of `'srt'`, `'vtt'`, or `'json'`.
+</ParamField>
+
+---
+
+## Return Types
+
+### `DubbingJob`
+
+Returned by `create()`.
+
+<ResponseField name="id" type="string">
+  The unique ID of the dubbing job. Store this to poll status and retrieve output.
+</ResponseField>
+
+<ResponseField name="expectedDuration" type="float">
+  ElevenLabs' estimate of the time required to complete the job, in seconds.
+</ResponseField>
+
+---
+
+### `DubbingStatus`
+
+Returned by `status()`.
+
+<ResponseField name="id" type="string">
+  The dubbing job ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  A human-readable name for the dubbing job.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current job state. One of `'pending'`, `'dubbing'`, `'dubbed'`, or `'failed'`.
+</ResponseField>
+
+<ResponseField name="sourceLanguage" type="string|null">
+  The detected or declared source language of the media.
+</ResponseField>
+
+<ResponseField name="targetLanguages" type="list<string>">
+  The list of BCP-47 language codes the media is being or has been dubbed into.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp of when the job was created.
+</ResponseField>
+
+<ResponseField name="editable" type="bool">
+  Whether the dub is editable in ElevenLabs Dubbing Studio.
+</ResponseField>
+
+<ResponseField name="mediaType" type="string|null">
+  MIME type of the source media, e.g. `'video/mp4'` or `'audio/mpeg'`.
+</ResponseField>
+
+<ResponseField name="mediaDuration" type="float|null">
+  Duration of the source media in seconds, as reported by ElevenLabs.
+</ResponseField>
+
+<ResponseField name="error" type="string|null">
+  An error message from ElevenLabs if `status` is `'failed'`. `null` otherwise.
+</ResponseField>
+
+---
+
+### `DubbingTranscript`
+
+Returned by `transcript()`.
+
+<ResponseField name="format" type="string">
+  The format of this transcript as confirmed by ElevenLabs: `'srt'`, `'vtt'`, or `'json'`.
+</ResponseField>
+
+<ResponseField name="content" type="string|null">
+  The raw transcript text for `'srt'` or `'vtt'` formats. `null` when the format is `'json'`.
+</ResponseField>
+
+<ResponseField name="structured" type="array|null">
+  Parsed transcript data for the `'json'` format. `null` for `'srt'` and `'vtt'`.
+</ResponseField>
+
+---
+
+## Complete Example
+
+```php
+use AiSdk\Content;
+use AiSdk\ElevenLabs;
+
+// Step 1: Submit the job.
+$job = ElevenLabs::dubbing()->create(
+    Content::video(__DIR__.'/interview.mp4'),
+    targetLanguage: 'es',
+    options: ['source_lang' => 'en', 'num_speakers' => 2],
+);
+
+// Step 2: Poll until complete.
+do {
+    sleep(5);
+    $status = ElevenLabs::dubbing()->status($job->id);
+} while ($status->status === 'pending' || $status->status === 'dubbing');
+
+// Step 3: Retrieve the output.
+if ($status->status === 'dubbed') {
+    ElevenLabs::dubbing()
+        ->output($job->id, 'es')
+        ->save(__DIR__.'/interview-es.mp4');
+
+    $subtitles = ElevenLabs::dubbing()->transcript($job->id, 'es', 'srt');
+    file_put_contents(__DIR__.'/interview-es.srt', $subtitles->content ?? '');
+
+} elseif ($status->status === 'failed') {
+    echo "Dubbing failed: {$status->error}\n";
+}
+```

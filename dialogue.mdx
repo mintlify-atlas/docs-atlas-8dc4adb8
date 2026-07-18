@@ -1,0 +1,149 @@
+---
+title: "Multi-Voice Text-to-Dialogue with Timestamps"
+sidebarTitle: "Dialogue"
+description: "Generate multi-speaker dialogue audio from a list of text and voice ID pairs. Optionally retrieve per-character and per-voice segment timing data."
+---
+
+The `Dialogue` resource renders multi-speaker conversations by assigning each line of text to a specific ElevenLabs voice ID. Each entry in the inputs array is spoken by its designated voice, and the segments are stitched into a single audio output. You can retrieve the plain audio or, when you need precise timing data, request character-level alignment and per-voice segment timestamps in a single call.
+
+## Basic Usage
+
+`create()` accepts an array of text-and-voice pairs and returns an `AudioResult`. The rendered audio can be saved directly to disk.
+
+```php
+$dialogue = ElevenLabs::dialogue()->create([
+    ['text' => '[giggling] Knock knock.', 'voice_id' => 'JBFqnCBsd6RMkjVDRZzb'],
+    ['text' => '[curious] Who is there?', 'voice_id' => 'Aw4FAjKCGjjNkVhN1Xmq'],
+], ['model_id' => 'eleven_v3']);
+
+$dialogue->output->save(__DIR__.'/dialogue.mp3');
+```
+
+<Note>
+Stage directions written in square brackets — such as `[giggling]` or `[curious]` — are passed directly to ElevenLabs and influence how the voice delivers that line. ElevenLabs interprets these as expressive cues; they are not stripped or modified by the SDK.
+</Note>
+
+### Inputs array structure
+
+Each entry in the `$inputs` array must be an associative array containing exactly two keys:
+
+| Key | Type | Description |
+|---|---|---|
+| `text` | `string` | The spoken line, optionally prefixed with a stage direction in `[brackets]` |
+| `voice_id` | `string` | The ElevenLabs voice ID that will speak this line |
+
+### Options
+
+<ParamField body="model_id" type="string">
+  The ElevenLabs dialogue model to use for generation. For example, `eleven_v3`.
+</ParamField>
+
+<ParamField query="output_format" type="string" default="mp3_44100_128">
+  The audio encoding format for the rendered output. Sent as a query parameter. Examples: `mp3_44100_128`, `wav_44100`, `pcm_16000`.
+</ParamField>
+
+<ParamField query="enable_logging" type="bool">
+  When set, controls whether ElevenLabs logs this request. Sent as a query parameter.
+</ParamField>
+
+---
+
+## With Timestamps
+
+`withTimestamps()` calls a different endpoint and returns a `TimedDialogueResult` that includes the rendered audio alongside character-level alignment and per-voice segment timing.
+
+```php
+$timed = ElevenLabs::dialogue()->withTimestamps([
+    ['text' => 'Ready?', 'voice_id' => 'JBFqnCBsd6RMkjVDRZzb'],
+    ['text' => 'Ready.', 'voice_id' => 'Aw4FAjKCGjjNkVhN1Xmq'],
+]);
+
+$timed->output->save(__DIR__.'/dialogue.mp3');
+
+foreach ($timed->voiceSegments as $segment) {
+    echo "{$segment->voiceId}: {$segment->start} - {$segment->end}\n";
+}
+```
+
+`withTimestamps()` accepts the same `$inputs` array format and the same optional `$options` array as `create()`.
+
+---
+
+## Return Types
+
+### `TimedDialogueResult`
+
+Returned by `withTimestamps()`. Contains the rendered audio and all available timing data.
+
+<ResponseField name="output" type="AudioData">
+  The rendered dialogue audio. Call `$timed->output->save($path)` to write it to disk, or read `$timed->output->data` for the raw binary string.
+</ResponseField>
+
+<ResponseField name="alignment" type="CharacterAlignment|null">
+  Character-level timing for the entire rendered output. `null` if the model did not return alignment data.
+</ResponseField>
+
+<ResponseField name="normalizedAlignment" type="CharacterAlignment|null">
+  Normalized character-level timing. Follows the same structure as `alignment` but with values normalized by ElevenLabs. `null` if not returned.
+</ResponseField>
+
+<ResponseField name="voiceSegments" type="list<VoiceSegment>">
+  An ordered list of per-voice segments describing when each voice is speaking within the final audio track.
+</ResponseField>
+
+---
+
+### `VoiceSegment`
+
+Each element of `TimedDialogueResult::$voiceSegments` is a `VoiceSegment`.
+
+<ResponseField name="voiceId" type="string">
+  The ElevenLabs voice ID that produced this segment.
+</ResponseField>
+
+<ResponseField name="start" type="float">
+  Start time of this segment in seconds, relative to the beginning of the combined audio output.
+</ResponseField>
+
+<ResponseField name="end" type="float">
+  End time of this segment in seconds.
+</ResponseField>
+
+<ResponseField name="characterStart" type="int">
+  Index of the first character (within the full concatenated transcript) that belongs to this segment.
+</ResponseField>
+
+<ResponseField name="characterEnd" type="int">
+  Index of the last character (exclusive) that belongs to this segment.
+</ResponseField>
+
+<ResponseField name="dialogueInputIndex" type="int">
+  Zero-based index into the original `$inputs` array identifying which input entry this segment corresponds to.
+</ResponseField>
+
+---
+
+### `CharacterAlignment`
+
+Used by both `alignment` and `normalizedAlignment` on `TimedDialogueResult`.
+
+<ResponseField name="characters" type="list<string>">
+  Ordered list of individual characters from the rendered transcript.
+</ResponseField>
+
+<ResponseField name="startTimes" type="list<float>">
+  Start time in seconds for each character, aligned by index with `characters`.
+</ResponseField>
+
+<ResponseField name="endTimes" type="list<float>">
+  End time in seconds for each character, aligned by index with `characters`.
+</ResponseField>
+
+```php
+// Iterate character-level timing
+foreach ($timed->alignment?->characters ?? [] as $i => $char) {
+    $start = $timed->alignment->startTimes[$i];
+    $end   = $timed->alignment->endTimes[$i];
+    echo "'{$char}': {$start}s – {$end}s\n";
+}
+```

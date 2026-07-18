@@ -1,0 +1,102 @@
+---
+title: "Install aisdk/elevenlabs via Composer"
+sidebarTitle: "Installation"
+description: "Add the ElevenLabs PHP AI SDK provider to your project with Composer and install the optional WebSocket transport for realtime transcription."
+---
+
+Running `composer require aisdk/elevenlabs` installs the ElevenLabs provider and its only production dependency, `aisdk/core`. The core package provides the shared `Generate`, `Live`, `Content`, and contract layer that all PHP AI SDK providers build on. No other runtime dependencies are required for speech generation, batch transcription, or the media service extensions.
+
+<Note>
+  **Requirements:** PHP **^8.3** and **`aisdk/core ^0.8.0`**. The package is published on Packagist as [`aisdk/elevenlabs`](https://packagist.org/packages/aisdk/elevenlabs).
+</Note>
+
+## Installation Steps
+
+<Steps>
+  <Step title="Install the package">
+    Add `aisdk/elevenlabs` to your project using Composer:
+
+    ```bash
+    composer require aisdk/elevenlabs
+    ```
+
+    This installs the provider and `aisdk/core`. All speech, transcription, and media service capabilities are available immediately after this step.
+  </Step>
+
+  <Step title="Set your API key">
+    The simplest configuration is a single environment variable. Export it in your shell, add it to your `.env` file, or inject it through your host's secrets management:
+
+    ```bash
+    export ELEVENLABS_API_KEY=xi-...
+    ```
+
+    The provider reads `ELEVENLABS_API_KEY` automatically. No further PHP configuration is required if the environment variable is present when the application boots.
+
+    <Tip>
+      You can also pass the key directly in code using `ElevenLabs::create(['apiKey' => 'xi-...'])`. See the [Configuration](/configuration) page for all available options.
+    </Tip>
+  </Step>
+
+  <Step title="Install the WebSocket transport (optional)">
+    Realtime transcription via `Live::transcribe()` requires a WebSocket transport. Install the ready-made `aisdk/transport` package to get one:
+
+    ```bash
+    composer require aisdk/transport
+    ```
+
+    Once installed, pass `Transport::auto()` when connecting a realtime session:
+
+    ```php
+    use AiSdk\ElevenLabs;
+    use AiSdk\Live;
+    use AiSdk\Live\TranscriptCompleted;
+    use AiSdk\Live\TranscriptUpdate;
+    use AiSdk\Transport;
+
+    $session = Live::transcribe()
+        ->model(ElevenLabs::model('scribe_v2_realtime'))
+        ->language('en')
+        ->audioFormat('pcm_16000')
+        ->connect(Transport::auto());
+
+    $session->sendAudio($pcmBytes);
+    $session->commitAudio();
+
+    foreach ($session->events() as $event) {
+        if ($event instanceof TranscriptUpdate) {
+            echo "\r{$event->text}";
+        }
+
+        if ($event instanceof TranscriptCompleted) {
+            echo "\n{$event->text}\n";
+        }
+    }
+    ```
+
+    <Note>
+      `aisdk/transport` is optional. You can pass any application transport that implements `AiSdk\Live\Contracts\TransportInterface` instead. Provider event encoding and normalization always come from `aisdk/elevenlabs` regardless of which transport you use.
+    </Note>
+  </Step>
+</Steps>
+
+## Requirements Summary
+
+| Requirement | Version |
+|---|---|
+| PHP | `^8.3` |
+| `aisdk/core` | `^0.8.0` |
+| `aisdk/transport` | Optional — realtime transcription only |
+
+## Verifying the Installation
+
+After installation, confirm everything is wired up by resolving a model reference. This exercises the autoloader and the environment-variable lookup without making a network request:
+
+```php
+use AiSdk\ElevenLabs;
+
+$model = ElevenLabs::model('eleven_flash_v2_5');
+
+echo $model->id(); // eleven_flash_v2_5
+```
+
+If `ELEVENLABS_API_KEY` is not set and you have not called `ElevenLabs::create()` with an explicit key, the SDK will throw an exception at this point, which is the right time to discover a missing key rather than at the first actual API call.

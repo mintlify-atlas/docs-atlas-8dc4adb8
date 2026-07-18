@@ -1,0 +1,146 @@
+---
+title: "Forced Alignment: Sync Audio to Transcript Text"
+sidebarTitle: "Forced Alignment"
+description: "Align an audio recording to its exact transcript text at word and character level using ElevenLabs forced alignment. Returns precise start and end timestamps."
+---
+
+Forced alignment takes an audio file and its exact transcript text, then returns precise timestamps at both the word and character level. Unlike automatic speech recognition — which transcribes unknown audio — forced alignment assumes you already know exactly what was spoken and instead tells you *when* each word and character occurs in the recording. This makes it ideal for subtitle generation, karaoke timing, and audio editing workflows where frame-accurate markers are required.
+
+## Usage
+
+Call `create()` with a `Content::audio()` value and the verbatim transcript string. It returns a `ForcedAlignmentResult` immediately.
+
+```php
+$alignment = ElevenLabs::forcedAlignment()->create(
+    Content::audio(__DIR__.'/narration.wav'),
+    'The exact transcript spoken in the recording.',
+);
+
+foreach ($alignment->words as $word) {
+    echo "{$word->text}: {$word->start} - {$word->end}\n";
+}
+```
+
+<Tip>
+The `$text` argument must be a verbatim match of what is spoken in the audio. Any discrepancy — an extra word, a contraction written differently, or punctuation that differs from how it was spoken — will increase the `loss` score and may produce inaccurate timestamps. Prepare your transcript carefully before submitting.
+</Tip>
+
+---
+
+## Parameters
+
+<ParamField body="$audio" type="Content" required>
+  The audio recording to align. Use `Content::audio()` with a local file path. The file is uploaded as a multipart form part.
+
+  ```php
+  Content::audio(__DIR__.'/narration.wav')
+  ```
+</ParamField>
+
+<ParamField body="$text" type="string" required>
+  The exact transcript of what is spoken in the audio. Must match the spoken content word-for-word.
+</ParamField>
+
+---
+
+## Return Type
+
+### `ForcedAlignmentResult`
+
+<ResponseField name="characters" type="list<AlignmentItem>">
+  Character-level alignment. Each `AlignmentItem` represents a single character with its start and end time in the audio.
+</ResponseField>
+
+<ResponseField name="words" type="list<AlignmentItem>">
+  Word-level alignment. Each `AlignmentItem` represents a whole word token with its start and end time.
+</ResponseField>
+
+<ResponseField name="loss" type="float">
+  An alignment quality score for the entire result. Lower values indicate a closer match between the audio and the provided transcript. A high loss score suggests the transcript may not match the audio.
+</ResponseField>
+
+---
+
+### `AlignmentItem`
+
+Each entry in both `characters` and `words` is an `AlignmentItem`.
+
+<ResponseField name="text" type="string">
+  The character or word token this item represents.
+</ResponseField>
+
+<ResponseField name="start" type="float">
+  Start time of this token in seconds, measured from the beginning of the audio file.
+</ResponseField>
+
+<ResponseField name="end" type="float">
+  End time of this token in seconds.
+</ResponseField>
+
+<ResponseField name="loss" type="float|null">
+  Per-token alignment quality score. Present on word-level items; may be `null` on character-level items.
+</ResponseField>
+
+---
+
+## Working with the Results
+
+### Word-level timing
+
+Word-level timestamps are useful for subtitle generation and karaoke-style highlighting, where you need to know when each word begins and ends.
+
+```php
+foreach ($alignment->words as $word) {
+    printf(
+        "%-20s start=%.3fs  end=%.3fs\n",
+        $word->text,
+        $word->start,
+        $word->end,
+    );
+}
+```
+
+### Character-level timing
+
+Character-level timestamps let you animate text at the individual letter level — useful for karaoke underlining or precise audio-editing markers.
+
+```php
+foreach ($alignment->characters as $char) {
+    // $char->text  — the individual character
+    // $char->start — when it starts, in seconds
+    // $char->end   — when it ends, in seconds
+    echo "'{$char->text}': {$char->start}s – {$char->end}s\n";
+}
+```
+
+### Inspecting alignment quality
+
+The `loss` property is available at both the result level and on individual word tokens. Use it to detect misaligned segments or to validate that the supplied transcript matches the audio before producing final output.
+
+```php
+if ($alignment->loss > 1.0) {
+    echo "Warning: high alignment loss ({$alignment->loss}). Check that the transcript matches the audio.\n";
+}
+
+foreach ($alignment->words as $word) {
+    if ($word->loss !== null && $word->loss > 0.5) {
+        echo "Uncertain alignment for word: '{$word->text}' (loss={$word->loss})\n";
+    }
+}
+```
+
+---
+
+## Typical Use Cases
+
+<CardGroup cols={3}>
+  <Card title="Subtitle Generation" icon="captions">
+    Convert word-level timestamps directly into SRT or VTT cue times, mapping each word to the exact moment it is spoken.
+  </Card>
+  <Card title="Karaoke Timing" icon="music">
+    Drive character- or word-level highlighting in real time by triggering UI updates at the precise `start` time of each token.
+  </Card>
+  <Card title="Audio Editing Markers" icon="scissors">
+    Import word timestamps as named markers in a DAW or video editor to jump immediately to any word in a long recording.
+  </Card>
+</CardGroup>

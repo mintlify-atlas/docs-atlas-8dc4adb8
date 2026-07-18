@@ -1,0 +1,232 @@
+---
+title: "Voice Design: Generate and Save Custom AI Voices"
+sidebarTitle: "Voice Design"
+description: "Design new ElevenLabs voices from a text description, generate audio previews, then save the best preview as a reusable voice in your workspace."
+---
+
+Voice Design is a two-step workflow for creating entirely new AI voices. In the first step you submit a natural-language description of the voice character you want and ElevenLabs generates several audio previews for you to evaluate. In the second step you select the preview you prefer and save it as a named, reusable voice in your ElevenLabs workspace. That saved voice then carries a permanent voice ID you can pass to any other SDK operation, including `Generate::speech()`.
+
+An optional remix operation lets you take an eligible existing voice and generate variations of it based on a description — the previews are then saved in exactly the same way.
+
+## Step-by-step flow
+
+<Steps>
+  <Step title="Design: generate previews">
+    Call `ElevenLabs::voiceDesign()->design()` with a text description of the
+    voice you want. ElevenLabs returns a `VoiceDesignResult` containing an
+    array of audio previews along with any sample text that was
+    auto-generated for the previews.
+
+    ```php
+    use AiSdk\ElevenLabs;
+
+    $design = ElevenLabs::voiceDesign()->design(
+        'A warm, expressive documentary narrator with measured pacing.',
+        [
+            'model_id'           => 'eleven_ttv_v3',
+            'auto_generate_text' => true,
+        ],
+    );
+    ```
+
+    Each preview in `$design->previews` is a `VoicePreview` with its own
+    `generatedVoiceId` and audio content. Listen to each one to decide which
+    to keep:
+
+    ```php
+    foreach ($design->previews as $preview) {
+        $preview->audio->save(__DIR__.'/preview-'.$preview->generatedVoiceId.'.mp3');
+    }
+
+    // The sample text spoken in all previews
+    echo $design->text;
+    ```
+  </Step>
+
+  <Step title="Save: turn a preview into a reusable voice">
+    Once you have identified the preview you want to keep, pass its
+    `generatedVoiceId` to `ElevenLabs::voiceDesign()->create()` along with a
+    display name and description. The method returns a `CreatedVoice` whose
+    `id` property is the permanent voice ID.
+
+    ```php
+    $voice = ElevenLabs::voiceDesign()->create(
+        generatedVoiceId: $design->previews[0]->generatedVoiceId,
+        name: 'Documentary Narrator',
+        description: 'Warm and expressive with measured pacing.',
+    );
+
+    echo $voice->id; // Use this voice ID in Generate::speech()
+    ```
+  </Step>
+</Steps>
+
+## Design options
+
+<ParamField body="model_id" type="string">
+  The text-to-voice model to use. ElevenLabs recommends `eleven_ttv_v3` for
+  the highest quality voice generation results.
+</ParamField>
+
+<ParamField body="auto_generate_text" type="boolean">
+  When `true`, ElevenLabs automatically generates a sample text passage for
+  the previews. Set to `false` to supply your own text via the `text` field.
+</ParamField>
+
+<ParamField body="output_format" type="string">
+  The desired audio format for the preview files returned in the response.
+  Extracted as a query parameter automatically. Examples: `mp3_44100_128`,
+  `wav_44100`.
+</ParamField>
+
+## Remix an existing voice
+
+Use `remix()` to generate variations of an eligible existing voice based on a
+new description. The return type and save flow are identical to `design()`.
+
+```php
+use AiSdk\ElevenLabs;
+
+$remix = ElevenLabs::voiceDesign()->remix(
+    'JBFqnCBsd6RMkjVDRZzb',
+    'Same voice but softer, more intimate tone.',
+);
+
+// Save the previews and listen
+foreach ($remix->previews as $preview) {
+    $preview->audio->save(__DIR__.'/remix-'.$preview->generatedVoiceId.'.mp3');
+}
+
+// Save the chosen preview as a new voice
+$voice = ElevenLabs::voiceDesign()->create(
+    generatedVoiceId: $remix->previews[0]->generatedVoiceId,
+    name: 'Intimate Narrator',
+    description: 'Softer, more intimate variation of the original.',
+);
+
+echo $voice->id;
+```
+
+## Return types
+
+### `VoiceDesignResult`
+
+Returned by both `design()` and `remix()`.
+
+<ResponseField name="previews" type="VoicePreview[]">
+  An array of voice previews generated from the description. Each entry is a
+  `VoicePreview` — see below.
+</ResponseField>
+
+<ResponseField name="text" type="string">
+  The sample text that was spoken in all previews. When `auto_generate_text`
+  is `true` this is filled in by ElevenLabs; otherwise it reflects the text
+  you supplied.
+</ResponseField>
+
+<ResponseField name="rawResponse" type="array">
+  The full decoded JSON response from ElevenLabs for advanced inspection.
+</ResponseField>
+
+### `VoicePreview`
+
+<ResponseField name="generatedVoiceId" type="string">
+  A temporary identifier for this specific generated preview. Pass this to
+  `create()` to save the preview as a permanent voice.
+</ResponseField>
+
+<ResponseField name="audio" type="AudioData">
+  The preview audio decoded from the base-64 response.
+
+  <Expandable title="AudioData properties">
+    <ResponseField name="data" type="string">
+      Raw audio bytes.
+    </ResponseField>
+    <ResponseField name="mimeType" type="string">
+      MIME type of the preview, e.g. `audio/mpeg`.
+    </ResponseField>
+    <ResponseField name="duration" type="float|null">
+      Duration in seconds when provided by ElevenLabs, otherwise `null`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="language" type="string|null">
+  The language of the audio preview when returned by ElevenLabs.
+</ResponseField>
+
+### `CreatedVoice`
+
+Returned by `create()`.
+
+<ResponseField name="id" type="string">
+  The permanent ElevenLabs voice ID. Use this value anywhere a voice ID is
+  accepted.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The display name assigned to the voice, as confirmed by ElevenLabs.
+</ResponseField>
+
+<ResponseField name="category" type="string|null">
+  The voice category assigned by ElevenLabs, e.g. `generated`. May be `null`
+  if not returned.
+</ResponseField>
+
+<ResponseField name="description" type="string|null">
+  The description stored with the voice, or `null` if not returned.
+</ResponseField>
+
+<ResponseField name="rawResponse" type="array">
+  The full decoded JSON response for advanced inspection.
+</ResponseField>
+
+## Full example
+
+```php
+use AiSdk\ElevenLabs;
+use AiSdk\Generate;
+
+ElevenLabs::create(['apiKey' => $_ENV['ELEVENLABS_API_KEY']]);
+
+// Step 1 — generate previews
+$design = ElevenLabs::voiceDesign()->design(
+    'A warm, expressive documentary narrator with measured pacing.',
+    [
+        'model_id'           => 'eleven_ttv_v3',
+        'auto_generate_text' => true,
+    ],
+);
+
+echo "Sample text: {$design->text}\n";
+
+foreach ($design->previews as $index => $preview) {
+    $path = __DIR__.'/preview-'.$index.'.mp3';
+    $preview->audio->save($path);
+    echo "Preview {$index}: {$preview->generatedVoiceId} → {$path}\n";
+}
+
+// Step 2 — save the chosen preview
+$voice = ElevenLabs::voiceDesign()->create(
+    generatedVoiceId: $design->previews[0]->generatedVoiceId,
+    name: 'Documentary Narrator',
+    description: 'Warm and expressive with measured pacing.',
+);
+
+echo "Saved voice ID: {$voice->id}\n";
+
+// Step 3 — use the saved voice for speech generation
+$speech = Generate::speech('Welcome to the documentary.')
+    ->model(ElevenLabs::model('eleven_flash_v2_5'))
+    ->voice($voice->id)
+    ->run();
+
+$speech->output->save(__DIR__.'/narration.mp3');
+```
+
+<Tip>
+  The `id` returned by `create()` is a standard ElevenLabs voice ID. You can
+  pass it directly to `Generate::speech()->voice()` or to
+  `ElevenLabs::voiceChanger()->convert()` as the `voiceId` argument — no
+  additional registration step is required.
+</Tip>
