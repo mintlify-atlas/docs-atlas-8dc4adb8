@@ -57,6 +57,3 @@ The following ElevenLabs API surfaces are outside the scope of this package:
 Keeping the package boundary at the generative media surface prevents scope creep that would require versioning this package every time ElevenLabs changes an admin API unrelated to media generation. Applications that need excluded APIs should use the [official ElevenLabs PHP SDK](https://github.com/elevenlabs/elevenlabs-php) or a PSR-18 HTTP client pointed at the ElevenLabs API directly.
 </Note>
 
-<Note>
-Core realtime transcription is **fully supported** through `Live::transcribe()` — it is listed as excluded from the administrative surface only because it lives in `aisdk/core`, not in a separate out-of-scope area.
-</Note>

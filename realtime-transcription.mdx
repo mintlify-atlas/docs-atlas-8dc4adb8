@@ -141,6 +141,18 @@ Pass ElevenLabs-specific session configuration through `providerOptions('elevenl
   Duration of silence (in seconds) after which the VAD considers the current utterance complete. Only applies when `commit_strategy` is `'vad'`.
 </ParamField>
 
+<ParamField query="vad_threshold" type="float">
+  Voice activity detection sensitivity threshold. Higher values require louder or clearer speech to trigger VAD. Only applies when `commit_strategy` is `'vad'`.
+</ParamField>
+
+<ParamField query="min_speech_duration_ms" type="int">
+  Minimum duration of speech (in milliseconds) required before the VAD treats audio as an utterance. Only applies when `commit_strategy` is `'vad'`.
+</ParamField>
+
+<ParamField query="min_silence_duration_ms" type="int">
+  Minimum silence gap (in milliseconds) between detected utterances. Only applies when `commit_strategy` is `'vad'`.
+</ParamField>
+
 <ParamField query="filter_background_audio" type="boolean">
   When `true`, Scribe applies background noise suppression before transcribing.
 </ParamField>

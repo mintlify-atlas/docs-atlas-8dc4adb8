@@ -28,12 +28,19 @@ $effect = ElevenLabs::soundEffects()->generate(
 $effect->output->save(__DIR__.'/creak.mp3');
 ```
 
+<Note>
+  Internally, the `prompt` argument is sent to the ElevenLabs
+  `/sound-generation` endpoint as the `text` field in the JSON request body.
+  The `output_format` option is extracted and forwarded as a URL query
+  parameter before the remaining options are serialised into the body.
+</Note>
+
 ### Parameters
 
 <ParamField body="prompt" type="string" required>
-  A natural-language description of the sound to generate. The more specific
-  and vivid the description, the more accurate and consistent the output tends
-  to be.
+  A natural-language description of the sound to generate. Mapped to the
+  `text` key in the JSON request body. The more specific and vivid the
+  description, the more accurate and consistent the output tends to be.
 </ParamField>
 
 <ParamField body="options" type="array">
@@ -50,12 +57,6 @@ $effect->output->save(__DIR__.'/creak.mp3');
     Optional hint for the desired length of the sound effect in seconds.
     When omitted, ElevenLabs infers a suitable duration from the prompt.
   </ParamField>
-
-  <ParamField body="prompt_influence" type="float">
-    A value between `0.0` and `1.0` controlling how closely the model follows
-    the textual prompt. Higher values produce more literal results; lower
-    values give the model more creative latitude.
-  </ParamField>
 </ParamField>
 
 ### Return value
@@ -66,13 +67,6 @@ $effect->output->save(__DIR__.'/creak.mp3');
     `->data` for the raw bytes and `->mimeType` for the content type.
   </ResponseField>
 </ResponseField>
-
-<Note>
-  `output_format` is extracted from the options array before the request is
-  sent, and forwarded as the `output_format` query parameter. This matches the
-  ElevenLabs API contract where format selection lives in the query string
-  rather than the JSON body.
-</Note>
 
 ---
 
@@ -100,7 +94,7 @@ $rain->output->save(__DIR__.'/rain.mp3');
 ```php Mechanical
 $camera = ElevenLabs::soundEffects()->generate(
     'A vintage 35 mm film camera winding and clicking the shutter.',
-    ['output_format' => 'mp3_44100_128', 'prompt_influence' => 0.9],
+    ['output_format' => 'mp3_44100_128'],
 );
 $camera->output->save(__DIR__.'/camera.mp3');
 ```
@@ -116,7 +110,7 @@ $pickup->output->save(__DIR__.'/coin.mp3');
 ```php Foley
 $footsteps = ElevenLabs::soundEffects()->generate(
     'Slow footsteps on dry gravel, each step deliberate and crunchy.',
-    ['duration_seconds' => 4.0, 'prompt_influence' => 0.8],
+    ['duration_seconds' => 4.0],
 );
 $footsteps->output->save(__DIR__.'/footsteps.mp3');
 ```

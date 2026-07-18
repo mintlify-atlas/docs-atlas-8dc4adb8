@@ -371,6 +371,7 @@ Returned by `composeDetailed()` and `composeDetailedFromPlan()`. Bundles audio a
 | `compositionPlan` | `array` | The plan that governed this composition. |
 | `songMetadata` | `array` | Title, style, and other song-level metadata. |
 | `songId` | `string\|null` | Song identifier from the `song-id` response header. |
+| `rawMetadata` | `array` | The complete, unparsed JSON metadata object from the response. |
 
 ### MusicUpload
 
@@ -381,6 +382,7 @@ Returned by `upload()`. Carries the song ID and any analytical data derived from
 | `songId` | `string` | ElevenLabs identifier for the uploaded track. |
 | `compositionPlan` | `array\|null` | Extracted plan, if requested and returned. |
 | `wordTimestamps` | `list` | Word-timing entries, empty when not requested. |
+| `rawResponse` | `array` | The complete, unparsed JSON response from the upload endpoint. |
 
 ---
 

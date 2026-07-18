@@ -1,7 +1,7 @@
 ---
-title: "Multi-Voice Text-to-Dialogue with Timestamps"
+title: "ElevenLabs Multi-Voice Text-to-Dialogue Generation"
 sidebarTitle: "Dialogue"
-description: "Generate multi-speaker dialogue audio from a list of text and voice ID pairs. Optionally retrieve per-character and per-voice segment timing data."
+description: "Generate multi-speaker dialogue audio from text and voice ID pairs. Retrieve character-level alignment and voice segment timing in one call."
 ---
 
 The `Dialogue` resource renders multi-speaker conversations by assigning each line of text to a specific ElevenLabs voice ID. Each entry in the inputs array is spoken by its designated voice, and the segments are stitched into a single audio output. You can retrieve the plain audio or, when you need precise timing data, request character-level alignment and per-voice segment timestamps in a single call.
@@ -46,6 +46,23 @@ Each entry in the `$inputs` array must be an associative array containing exactl
   When set, controls whether ElevenLabs logs this request. Sent as a query parameter.
 </ParamField>
 
+<Note>
+`output_format` and `enable_logging` are extracted from `$options` before the request body is built and sent as query parameters. All remaining keys in `$options` are merged into the JSON body alongside `inputs`.
+</Note>
+
+### Output format and MIME type
+
+The `output_format` value determines both the audio encoding and the MIME type reported on `AudioData::$mimeType`. The SDK maps format prefixes as follows:
+
+| Format prefix | MIME type |
+|---|---|
+| `wav_` | `audio/wav` |
+| `pcm_` | `audio/pcm` |
+| `opus_` | `audio/opus` |
+| `ulaw_` | `audio/basic` |
+| `alaw_` | `audio/a-law` |
+| _(anything else, including `mp3_`)_ | `audio/mpeg` |
+
 ---
 
 ## With Timestamps
@@ -89,6 +106,10 @@ Returned by `withTimestamps()`. Contains the rendered audio and all available ti
 
 <ResponseField name="voiceSegments" type="list<VoiceSegment>">
   An ordered list of per-voice segments describing when each voice is speaking within the final audio track.
+</ResponseField>
+
+<ResponseField name="rawResponse" type="array">
+  The full decoded JSON response from the ElevenLabs API for inspection or debugging.
 </ResponseField>
 
 ---

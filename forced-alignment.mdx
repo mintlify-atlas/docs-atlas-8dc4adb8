@@ -1,7 +1,7 @@
 ---
-title: "Forced Alignment: Sync Audio to Transcript Text"
+title: "ElevenLabs Forced Alignment: Audio to Text Transcript"
 sidebarTitle: "Forced Alignment"
-description: "Align an audio recording to its exact transcript text at word and character level using ElevenLabs forced alignment. Returns precise start and end timestamps."
+description: "Align an audio recording to its transcript at word and character level with ElevenLabs forced alignment. Returns precise start and end timestamps."
 ---
 
 Forced alignment takes an audio file and its exact transcript text, then returns precise timestamps at both the word and character level. Unlike automatic speech recognition — which transcribes unknown audio — forced alignment assumes you already know exactly what was spoken and instead tells you *when* each word and character occurs in the recording. This makes it ideal for subtitle generation, karaoke timing, and audio editing workflows where frame-accurate markers are required.
@@ -30,7 +30,7 @@ The `$text` argument must be a verbatim match of what is spoken in the audio. An
 ## Parameters
 
 <ParamField body="$audio" type="Content" required>
-  The audio recording to align. Use `Content::audio()` with a local file path. The file is uploaded as a multipart form part.
+  The audio recording to align. Use `Content::audio()` with a local file path or binary data. The file is uploaded as a multipart form `file` part with the fixed filename `audio.wav` and content type `audio/wav`, regardless of the original filename.
 
   ```php
   Content::audio(__DIR__.'/narration.wav')
@@ -57,6 +57,10 @@ The `$text` argument must be a verbatim match of what is spoken in the audio. An
 
 <ResponseField name="loss" type="float">
   An alignment quality score for the entire result. Lower values indicate a closer match between the audio and the provided transcript. A high loss score suggests the transcript may not match the audio.
+</ResponseField>
+
+<ResponseField name="rawResponse" type="array">
+  The full decoded JSON response from the ElevenLabs API for inspection or debugging.
 </ResponseField>
 
 ---

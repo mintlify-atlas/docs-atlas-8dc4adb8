@@ -35,6 +35,24 @@ The `aisdk/elevenlabs` test suite is built on [Pest](https://pestphp.com) and fo
     ```
     Runs PHPStan with a 512 MB memory limit.
   </Step>
+  <Step title="Auto-fix code style">
+    ```bash
+    composer format
+    ```
+    Runs Laravel Pint and applies code-style fixes in place (unlike `lint`, this modifies files).
+  </Step>
+  <Step title="Preview Rector refactors">
+    ```bash
+    composer refactor:dry
+    ```
+    Runs Rector in dry-run mode — shows what automated refactors would be applied without changing any files.
+  </Step>
+  <Step title="Apply Rector refactors">
+    ```bash
+    composer refactor
+    ```
+    Runs Rector and applies automated refactors to the codebase.
+  </Step>
 </Steps>
 
 ---

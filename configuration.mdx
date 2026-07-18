@@ -1,7 +1,7 @@
 ---
-title: "Configure the ElevenLabs Provider"
+title: "Configure the aisdk/elevenlabs Provider — Options Guide"
 sidebarTitle: "Configuration"
-description: "Set your ElevenLabs API key via environment variable or direct config, override the base URL, and add custom request headers."
+description: "Set your ElevenLabs API key via environment variable or explicit config array, override the base URL, and attach custom request headers."
 ---
 
 There are two ways to configure the ElevenLabs provider: through environment variables, which require no PHP code at all, or through an explicit configuration array passed to `ElevenLabs::create()`. Both approaches produce an `ElevenLabsProvider` instance backed by an `ElevenLabsOptions` value object that carries the resolved settings for the lifetime of that provider.

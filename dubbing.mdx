@@ -1,7 +1,7 @@
 ---
-title: "Async Video and Audio Dubbing into Any Language"
+title: "ElevenLabs Async Dubbing for Video and Audio Files"
 sidebarTitle: "Dubbing"
-description: "Translate and dub video or audio content into target languages using ElevenLabs dubbing. Poll for job completion, then retrieve the dubbed media or SRT subtitles."
+description: "Translate and dub video or audio into target languages with ElevenLabs. Poll for job completion and retrieve the dubbed media or subtitle transcript."
 ---
 
 The `Dubbing` resource translates and re-voices video or audio content into a target language using ElevenLabs' dubbing pipeline. Because dubbing involves speech detection, translation, and synthesis, the process is **asynchronous**: you create a job, poll until it finishes, and then retrieve the dubbed media or subtitle transcript. The three phases are described below.
@@ -86,11 +86,14 @@ $data = $json->structured; // array|null
 Submits a new dubbing job and returns a `DubbingJob`.
 
 <ParamField body="$media" type="Content" required>
-  The source media to dub. Use `Content::video()` for video files or URLs, or `Content::audio()` for audio-only content. Pass a local file path or a URL string.
+  The source media to dub. Use `Content::video()` for video files or URLs, or `Content::audio()` for audio-only content.
+
+  - If `$media` has a URL (created from a URL string), the URL is sent as a `source_url` string form field.
+  - Otherwise the raw binary is uploaded as a `file` multipart part with filename `source.bin` and content type `application/octet-stream`.
 </ParamField>
 
 <ParamField body="$targetLanguage" type="string" required>
-  The BCP-47 language code for the target dubbed language. For example `'es'` for Spanish or `'fr'` for French.
+  The BCP-47 language code for the target dubbed language. For example `'es'` for Spanish or `'fr'` for French. Sent as the `target_lang` multipart form field.
 </ParamField>
 
 <ParamField body="$options" type="array">
@@ -99,6 +102,8 @@ Submits a new dubbing job and returns a `DubbingJob`.
   - `source_lang` (string) — BCP-47 code of the source language. Omit to let ElevenLabs auto-detect.
   - `num_speakers` (int) — Hint for the number of distinct speakers in the source.
   - `watermark` (bool) — Whether to apply an ElevenLabs watermark to the output.
+
+  Any option value that is a `Content` instance is added as a file upload part; all other values are sent as string parts.
 </ParamField>
 
 ### `status()`
@@ -146,11 +151,15 @@ Downloads a subtitle or structured transcript for a completed job. Returns a `Du
 Returned by `create()`.
 
 <ResponseField name="id" type="string">
-  The unique ID of the dubbing job. Store this to poll status and retrieve output.
+  The unique ID of the dubbing job, populated from the `dubbing_id` field in the API response. Store this to poll status and retrieve output.
 </ResponseField>
 
 <ResponseField name="expectedDuration" type="float">
-  ElevenLabs' estimate of the time required to complete the job, in seconds.
+  ElevenLabs' estimate of the time required to complete the job, in seconds. Populated from the `expected_duration_sec` field in the API response.
+</ResponseField>
+
+<ResponseField name="rawResponse" type="array">
+  The full decoded JSON response from the ElevenLabs API for inspection or debugging.
 </ResponseField>
 
 ---
@@ -199,6 +208,10 @@ Returned by `status()`.
   An error message from ElevenLabs if `status` is `'failed'`. `null` otherwise.
 </ResponseField>
 
+<ResponseField name="rawResponse" type="array">
+  The full decoded JSON response from the ElevenLabs API for inspection or debugging.
+</ResponseField>
+
 ---
 
 ### `DubbingTranscript`
@@ -214,7 +227,11 @@ Returned by `transcript()`.
 </ResponseField>
 
 <ResponseField name="structured" type="array|null">
-  Parsed transcript data for the `'json'` format. `null` for `'srt'` and `'vtt'`.
+  Parsed transcript data when the `json` key is present in the API response. `null` when the format is `'srt'` or `'vtt'`.
+</ResponseField>
+
+<ResponseField name="rawResponse" type="array">
+  The full decoded JSON response from the ElevenLabs API for inspection or debugging.
 </ResponseField>
 
 ---
